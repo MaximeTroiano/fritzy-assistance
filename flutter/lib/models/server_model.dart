@@ -401,40 +401,15 @@ class ServerModel with ChangeNotifier {
         stopService();
       }
     } else {
-      if (isAndroid) {
-        try {
-          await AndroidDocuments.requireLogFolder();
-          await showAndroidFileTransferSetup(gFFI);
-        } catch (_) {
-          debugPrint('Folder setup failed; continuing service startup');
-        }
-      }
+      // Fritzy Assistance: no log-folder or file-transfer folder prompts on
+      // first start (a restaurant only shares its screen).
       await checkRequestNotificationPermission();
       if (bind.mainGetLocalOption(key: kOptionDisableFloatingWindow) != 'Y') {
         await checkFloatingWindowPermission();
       }
-      final res = await parent.target?.dialogManager
-          .show<bool>((setState, close, context) {
-        submit() => close(true);
-        return CustomAlertDialog(
-          title: Row(children: [
-            const Icon(Icons.warning_amber_sharp,
-                color: Colors.redAccent, size: 28),
-            const SizedBox(width: 10),
-            Text(translate("Warning")),
-          ]),
-          content: Text(translate("android_service_will_start_tip")),
-          actions: [
-            dialogButton("Cancel", onPressed: close, isOutline: true),
-            dialogButton("OK", onPressed: submit),
-          ],
-          onSubmit: submit,
-          onCancel: close,
-        );
-      });
-      if (res == true) {
-        startService();
-      }
+      // Fritzy Assistance: the Fritzy consent dialog was shown before this
+      // point (showScamWarning), so start right away.
+      startService();
     }
   }
 

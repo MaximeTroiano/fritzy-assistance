@@ -47,14 +47,16 @@ class HomePageState extends State<HomePage> {
 
   void initPages() {
     _pages.clear();
+    // Fritzy Assistance: « Partager l'écran » is the first tab.
+    if (isAndroid && !bind.isOutgoingOnly()) {
+      _pages.add(ServerPage());
+      _chatPageTabIndex = _pages.length;
+      _pages.add(ChatPage(type: ChatPageType.mobileMain));
+    }
     if (!bind.isIncomingOnly()) {
       _pages.add(ConnectionPage(
         appBarActions: [],
       ));
-    }
-    if (isAndroid && !bind.isOutgoingOnly()) {
-      _chatPageTabIndex = _pages.length;
-      _pages.addAll([ChatPage(type: ChatPageType.mobileMain), ServerPage()]);
     }
     _pages.add(SettingsPage());
   }

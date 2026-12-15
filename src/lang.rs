@@ -203,11 +203,14 @@ pub fn translate(name: String) -> String {
 }
 
 pub fn translate_locale(name: String, locale: &str) -> String {
-    let lang = resolve_lang(
-        &hbb_common::config::LocalConfig::get_option("lang"),
-        locale,
-        cjk_ui_unavailable(),
-    );
+    let saved_lang = hbb_common::config::LocalConfig::get_option("lang");
+    let mut lang = resolve_lang(&saved_lang, locale, cjk_ui_unavailable());
+    // Fritzy Assistance: Belgian restaurants. Without a language chosen in
+    // the settings, a French, Dutch or German device keeps its language and
+    // every other device gets French.
+    if saved_lang.is_empty() && !["fr", "nl", "de"].contains(&lang.as_str()) {
+        lang = "fr".to_owned();
+    }
     let m = match lang.as_str() {
         "fr" => fr::T.deref(),
         "zh-cn" => cn::T.deref(),

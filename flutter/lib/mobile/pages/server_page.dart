@@ -235,31 +235,57 @@ class ServiceNotRunningNotification extends StatelessWidget {
   Widget build(BuildContext context) {
     final serverModel = Provider.of<ServerModel>(context);
 
-    return PaddingCard(
-        title: translate("Service is not running"),
-        titleIcon:
-            const Icon(Icons.warning_amber_sharp, color: Colors.redAccent),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(translate("android_start_service_tip"),
-                    style:
-                        const TextStyle(fontSize: 12, color: MyTheme.darkGray))
-                .marginOnly(bottom: 8),
-            ElevatedButton.icon(
-                icon: const Icon(Icons.play_arrow),
-                onPressed: () {
-                  if (gFFI.userModel.userName.value.isEmpty &&
-                      bind.mainGetLocalOption(key: "show-scam-warning") !=
-                          "N") {
-                    showScamWarning(context, serverModel);
-                  } else {
-                    serverModel.toggleService();
-                  }
-                },
-                label: Text(translate("Start service")))
-          ],
-        ));
+    // Fritzy Assistance: one big button for the restaurant.
+    void start() {
+      if (gFFI.userModel.userName.value.isEmpty &&
+          bind.mainGetLocalOption(key: "show-scam-warning") != "N") {
+        showScamWarning(context, serverModel);
+      } else {
+        serverModel.toggleService();
+      }
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      decoration: BoxDecoration(
+          color: const Color(0xFFFBB336),
+          borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Image.asset('assets/fritzy_logo.png', width: 64, height: 64),
+          const SizedBox(height: 14),
+          const Text("Assistance Fritzy",
+              style: TextStyle(
+                  fontSize: 28,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF2A1400))),
+          const SizedBox(height: 8),
+          const Text(
+              "L'équipe Fritzy vous a demandé de partager votre écran ? Appuyez sur le bouton, puis donnez-leur le numéro et le mot de passe qui s'affichent.",
+              style: TextStyle(fontSize: 16, color: Color(0xFF2A1400))),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            height: 64,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: MyTheme.accent,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16))),
+              icon: const Icon(Icons.screen_share, size: 28),
+              label: const Text("Partager l'écran avec Fritzy",
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+              onPressed: start,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -471,8 +497,8 @@ class ServerInfo extends StatelessWidget {
     const double iconSize = 24;
     const TextStyle textStyleHeading = TextStyle(
         fontSize: 16.0, fontWeight: FontWeight.bold, color: Colors.grey);
-    const TextStyle textStyleValue =
-        TextStyle(fontSize: 25.0, fontWeight: FontWeight.bold);
+    const TextStyle textStyleValue = TextStyle(
+        fontSize: 38.0, fontWeight: FontWeight.w800, letterSpacing: 1.5);
 
     void copyToClipboard(String value) {
       Clipboard.setData(ClipboardData(text: value));
@@ -1002,10 +1028,28 @@ void androidChannelInit() {
 }
 
 void showScamWarning(BuildContext context, ServerModel serverModel) {
+  // Fritzy Assistance: a short consent in place of RustDesk's scam screen,
+  // still warning against strangers posing as support.
   showDialog(
     context: context,
     builder: (BuildContext context) {
-      return ScamWarningDialog(serverModel: serverModel);
+      return AlertDialog(
+        title: const Text("Partager votre écran avec Fritzy ?"),
+        content: const Text(
+            "Ne le faites que si vous parlez à l'équipe Fritzy, au téléphone ou dans l'app. Fritzy ne vous demandera jamais d'argent ni de code bancaire.\n\nVous pouvez arrêter le partage à tout moment.",
+            style: TextStyle(fontSize: 16)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text("Annuler")),
+          ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                serverModel.toggleService();
+              },
+              child: const Text("Partager")),
+        ],
+      );
     },
   );
 }
