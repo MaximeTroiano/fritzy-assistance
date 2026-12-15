@@ -404,9 +404,9 @@ class ServerModel with ChangeNotifier {
       // Fritzy Assistance: no log-folder or file-transfer folder prompts on
       // first start (a restaurant only shares its screen).
       await checkRequestNotificationPermission();
-      if (bind.mainGetLocalOption(key: kOptionDisableFloatingWindow) != 'Y') {
-        await checkFloatingWindowPermission();
-      }
+      // Fritzy Assistance: no "Display over other apps" detour on start. The
+      // floating bubble is optional (the screen-capture foreground service
+      // keeps the session alive); it can still be enabled in Settings.
       // Fritzy Assistance: the Fritzy consent dialog was shown before this
       // point (showScamWarning), so start right away.
       startService();
