@@ -519,9 +519,12 @@ jobs:
           # build flutter
           pushd flutter
           flutter build apk "--${{ env.reltype }}" --target-platform android-arm64,android-arm,android-x64${{ env.x86_target }}
+          # Google Play: the same build as an app bundle (signed below with the same key = upload key)
+          flutter build appbundle "--${{ env.reltype }}" --target-platform android-arm64,android-arm,android-x64${{ env.x86_target }}
           popd
-          mkdir -p signed-apk
+          mkdir -p signed-apk signed-aab
           mv ./flutter/build/app/outputs/flutter-apk/app-${{ env.reltype }}.apk signed-apk/rustdesk-${{ env.VERSION }}-universal${{ env.suffix }}.apk
+          mv ./flutter/build/app/outputs/bundle/${{ env.reltype }}/app-${{ env.reltype }}.aab signed-aab/fritzy-assistance.aab
 
       # https://github.com/r0adkll/sign-android-release/issues/84#issuecomment-1889636075
       - name: Setup sign tool version variable
@@ -551,3 +554,24 @@ jobs:
         with:
           name: rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk
           path: ${{steps.sign-rustdesk.outputs.signedReleaseFile}}
+
+      - name: Sign app bundle (Google Play upload)
+        if: env.ANDROID_SIGNING_KEY != null
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_SIGNING_KEY }}
+          KS_ALIAS: ${{ secrets.ANDROID_ALIAS }}
+          KS_PASS: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > /tmp/upload.jks
+          jarsigner -keystore /tmp/upload.jks -storepass "$KS_PASS" -keypass "$KEY_PASS" -sigalg SHA256withRSA -digestalg SHA-256 signed-aab/fritzy-assistance.aab "$KS_ALIAS"
+          rm -f /tmp/upload.jks
+          jarsigner -verify signed-aab/fritzy-assistance.aab | tail -1
+
+      - name: Upload app bundle
+        if: env.ANDROID_SIGNING_KEY != null && env.UPLOAD_ARTIFACT == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: fritzy-assistance-${{ env.VERSION }}.aab
+          path: signed-aab/fritzy-assistance.aab
